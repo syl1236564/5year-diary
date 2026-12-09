@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5년 일기</title>
+<meta name="description" content="설치 없이 쓰는 비공개 5년 일기장. 같은 날짜의 지난 일기를 해마다 함께 봅니다.">
+<style>
+  :root {
+    --paper: #fbf8f3;
+    --card: #ffffff;
+    --ink: #2b2723;
+    --muted: #8a8178;
+    --line: #ebe4da;
+    --accent: #c0674a;
+    --accent-soft: #f6e6df;
+    --green: #5f8f6b;
+    --m1: #7fb38a; /* 좋음 */
+    --m2: #8fb3d9; /* 괜찮음 */
+    --m3: #c9c2b8; /* 그저 그럼 */
+    --m4: #b39ad1; /* 처짐 */
+    --m5: #df8b84; /* 지침 */
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 18px 80px; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  header.top h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+  header.top h1 span { color: var(--accent); }
+  nav.tabs { display: flex; gap: 4px; background: var(--line); padding: 4px; border-radius: 999px; }
+  nav.tabs button {
+    border: 0; background: transparent; padding: 6px 14px; border-radius: 999px;
+    font: inherit; font-size: 14px; color: var(--muted); cursor: pointer;
+  }
+  nav.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+  .datebar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .datebar .date { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .datebar .date small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .iconbtn, .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .iconbtn:hover, .btn:hover { border-color: #d8cdbf; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: #b3443a; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .moods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .mood {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .mood[aria-pressed="true"] { border-color: transparent; color: #1f1b18; }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  textarea, input[type="text"], input[type="password"], input[type="time"] {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    font: inherit; color: var(--ink); background: #fffdfa; resize: vertical;
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .question { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-top: 14px; }
+  .saved { font-size: 12px; color: var(--muted); text-align: right; min-height: 18px; margin-top: 8px; }
+  .years .year { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .years .year:first-of-type { border-top: 0; padding-top: 0; }
+  .years .y { font-weight: 700; }
+  .years .y small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  .years .text { white-space: pre-wrap; }
+  .years .sub { color: var(--muted); font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .habit { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .habit:first-of-type { border-top: 0; }
+  .habit .name { flex: 1; min-width: 120px; }
+  .habit .time { color: var(--muted); font-size: 13px; }
+  .check {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--card);
+    cursor: pointer; font-size: 15px; display: grid; place-items: center; padding: 0;
+  }
+  .check[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .choice { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .choice[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .monthbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .monthbar strong { font-size: 18px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal .dow { text-align: center; font-size: 12px; color: var(--muted); }
+  .cal .day {
+    aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--line); background: #fffdfa;
+    font: inherit; font-size: 13px; cursor: pointer; position: relative; padding: 4px; text-align: left; vertical-align: top;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .cal .day.blank { visibility: hidden; }
+  .cal .day.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cal .day .dots { font-size: 10px; color: rgba(0,0,0,.55); letter-spacing: -1px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: 4px; }
+  .board { overflow-x: auto; }
+  .board table { border-collapse: collapse; font-size: 12px; }
+  .board th, .board td { padding: 3px; text-align: center; }
+  .board th.hn { text-align: left; white-space: nowrap; padding-right: 10px; font-weight: 600; font-size: 13px; }
+  .board td span { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: #f1ece4; line-height: 18px; }
+  .board td span.on { background: var(--green); color: #fff; }
+  .board td span.off { background: transparent; }
+  .streak { color: var(--green); font-size: 13px; }
+  .days { display: flex; gap: 4px; flex-wrap: wrap; }
+  .days button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font: inherit; font-size: 13px; cursor: pointer; }
+  .days button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .note { font-size: 13px; color: var(--muted); }
+  .lock { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+  .lock .card { width: 100%; max-width: 360px; text-align: center; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 520px) {
+    header.top { flex-direction: column; align-items: stretch; }
+    nav.tabs { justify-content: space-between; }
+    .years .year { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="lockScreen" class="lock hidden">
+  <div class="card">
+    <h2 style="font-size:18px;color:var(--ink)">🔒 5년 일기</h2>
+    <p class="note">비밀번호를 넣어야 일기를 열 수 있어요.</p>
+    <input type="password" id="unlockPw" placeholder="비밀번호" autocomplete="current-password">
+    <div style="margin-top:12px"><button class="btn primary" id="unlockBtn">열기</button></div>
+    <p class="note" id="unlockMsg" style="color:#b3443a"></p>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header class="top">
+    <h1>5년 <span>일기</span></h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="today" aria-selected="true">오늘</button>
+      <button role="tab" data-tab="calendar" aria-selected="false">달력</button>
+      <button role="tab" data-tab="habits" aria-selected="false">습관</button>
+      <button role="tab" data-tab="settings" aria-selected="false">설정</button>
+    </nav>
+  </header>
+
+  <!-- 오늘 -->
+  <section id="tab-today">
+    <div class="card">
+      <div class="datebar">
+        <button class="iconbtn" id="prevDay" aria-label="전날">◀</button>
+        <div class="date" id="dateTitle"></div>
+        <div class="row">
+          <button class="iconbtn" id="goToday">오늘</button>
+          <button class="iconbtn" id="nextDay" aria-label="다음 날">▶</button>
+        </div>
+      </div>
+      <div class="moods" id="moods"></div>
+      <label class="field" for="line">한 줄 일기</label>
+      <textarea id="line" rows="3" placeholder="오늘 하루를 한 줄로"></textarea>
+      <label class="field" for="good">좋았던 것 <span style="opacity:.7">(비워도 돼요)</span></label>
+      <input type="text" id="good" placeholder="고마웠던 거나 좋았던 것 하나">
+      <div class="question" id="question"></div>
+      <textarea id="answer" rows="2" placeholder="질문에 대한 답" style="margin-top:8px"></textarea>
+      <div class="saved" id="saved"></div>
+    </div>
+
+    <div class="card">
+      <h2>🌿 오늘의 습관</h2>
+      <div id="todayHabits"></div>
+    </div>
+
+    <div class="card years">
+      <h2>⏳ 해마다 오늘</h2>
+      <div id="years"></div>
+    </div>
+  </section>
+
+  <!-- 달력 -->
+  <section id="tab-calendar" class="hidden">
+    <div class="card">
+      <div class="monthbar">
+        <button class="iconbtn" id="prevMonth">◀</button>
+        <strong id="monthTitle"></strong>
+        <button class="iconbtn" id="nextMonth">▶</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend" id="legend"></div>
+      <p class="note">점(•)은 그날 체크한 습관 수예요. 날짜를 누르면 그날 일기로 가요.</p>
+    </div>
+  </section>
+
+  <!-- 습관 -->
+  <section id="tab-habits" class="hidden">
+    <div class="card">
+      <div class="monthbar">
+        <button class="iconbtn" id="prevHMonth">◀</button>
+        <strong id="hMonthTitle"></strong>
+        <button class="iconbtn" id="nextHMonth">▶</button>
+      </div>
+      <div class="board" id="board"></div>
+    </div>
+    <div class="card">
+      <h2>습관 목록</h2>
+      <div id="habitList"></div>
+    </div>
+    <div class="card">
+      <h2 id="habitFormTitle">습관 추가</h2>
+      <label class="field" for="hName">이름</label>
+      <input type="text" id="hName" placeholder="예: 물 2L 마시기">
+      <label class="field">요일</label>
+      <div class="days" id="hDays"></div>
+      <label class="field" for="hTime">시간 <span style="opacity:.7">(선택)</span></label>
+      <input type="time" id="hTime" style="max-width:160px">
+      <label class="field" for="hOptions">A 또는 B 습관 <span style="opacity:.7">(선택, 쉼표로 구분. 예: 걷기, 스트레칭)</span></label>
+      <input type="text" id="hOptions" placeholder="비워 두면 체크만 해요">
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="hSave">추가</button>
+        <button class="btn hidden" id="hCancel">취소</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>🔒 비밀번호</h2>
+      <p class="note" id="pwStatus"></p>
+      <input type="password" id="pw1" placeholder="새 비밀번호" autocomplete="new-password">
+      <input type="password" id="pw2" placeholder="한 번 더" autocomplete="new-password" style="margin-top:8px">
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="pwSet">비밀번호 설정</button>
+        <button class="btn" id="pwRemove">비밀번호 해제</button>
+        <button class="btn" id="pwLock">지금 잠그기</button>
+      </div>
+      <p class="note">비밀번호를 잊으면 일기를 되살릴 방법이 없어요. 백업 파일을 꼭 만들어 두세요.</p>
+    </div>
+    <div class="card">
+      <h2>💾 백업</h2>
+      <p class="note">일기는 이 브라우저에만 저장돼요. 브라우저 기록을 지우거나 기기를 바꾸면 사라지니, 가끔 백업 파일을 받아 두세요.</p>
+      <div class="row">
+        <button class="btn" id="exportBtn">백업 파일 받기</button>
+        <button class="btn" id="importBtn">백업 파일 불러오기</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      </div>
+    </div>
+    <div class="card">
+      <h2>🧪 둘러보기</h2>
+      <p class="note">예시 일기(지난 4년치)를 넣어 "해마다 오늘"이 어떻게 보이는지 볼 수 있어요. 이미 쓴 날짜는 덮어쓰지 않아요.</p>
+      <div class="row">
+        <button class="btn" id="sampleBtn">예시 데이터 넣기</button>
+        <button class="btn danger" id="wipeBtn">모든 기록 지우기</button>
+      </div>
+    </div>
+    <p class="note" style="text-align:center">5년 일기 · 서버 없이 이 브라우저에만 저장됩니다 · MIT License</p>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- 상수 ----------
+  const STORE_PLAIN = "fyd:data";
+  const STORE_VAULT = "fyd:vault";
+  const MOODS = [
+    { key: "great", label: "😊 좋음", color: "var(--m1)" },
+    { key: "okay",  label: "🙂 괜찮음", color: "var(--m2)" },
+    { key: "meh",   label: "😐 그저 그럼", color: "var(--m3)" },
+    { key: "down",  label: "😔 처짐", color: "var(--m4)" },
+    { key: "tired", label: "😫 지침", color: "var(--m5)" },
+  ];
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  // 같은 날짜에는 해마다 같은 질문이 나와요. 답이 해마다 어떻게 바뀌는지 볼 수 있게.
+  const QUESTIONS = [
+    "오늘 가장 많이 웃은 순간은?", "지금 가장 듣고 싶은 말은?", "요즘 가장 자주 하는 생각은?",
+    "오늘 나를 칭찬한다면?", "최근에 새로 알게 된 것은?", "지금 가장 가고 싶은 곳은?",
+    "요즘 즐겨 듣는 노래는?", "오늘 먹은 것 중 제일 맛있던 것은?", "지금 고민하는 것 하나는?",
+    "올해 꼭 해보고 싶은 것은?", "요즘 가장 고마운 사람은?", "오늘 미룬 일은?",
+    "1년 뒤 나에게 한마디 한다면?", "최근에 산 것 중 가장 잘 산 것은?", "요즘 나를 지치게 하는 것은?",
+    "오늘 하늘은 어땠어?", "지금 읽고 있거나 보고 있는 것은?", "요즘 가장 기대되는 일은?",
+    "어릴 때의 나에게 해주고 싶은 말은?", "오늘 나를 편하게 해준 것은?", "요즘 갖고 싶은 것은?",
+    "최근에 용기 낸 일은?", "오늘 누구와 가장 많이 이야기했어?", "요즘 나의 작은 행복은?",
+    "지금 바꾸고 싶은 습관 하나는?", "오늘의 나를 날씨로 표현하면?", "최근에 감동받은 일은?",
+    "요즘 자주 가는 곳은?", "내일의 나에게 부탁하고 싶은 것은?", "오늘 배운 것 하나는?",
+    "지금 가장 걱정되는 것은?", "요즘 나의 자랑거리는?", "최근에 연락하고 싶었던 사람은?",
+    "오늘 나는 몇 점이었어? 왜?", "요즘 빠져 있는 것은?", "가장 최근에 울었던 때는?",
+    "지금 내 방에서 가장 좋아하는 물건은?", "요즘 나의 목표는?", "오늘 가장 길었던 순간은?",
+    "최근에 들은 좋은 말은?", "지금 떠오르는 냄새나 향기는?", "요즘 줄이고 싶은 것은?",
+    "오늘 나를 웃게 한 사람은?", "올해 가장 잘한 선택은?", "요즘 내가 아끼는 시간은?",
+    "지금 마시고 싶은 음료는?", "최근에 포기한 것은?", "오늘 본 것 중 기억에 남는 장면은?",
+    "요즘 가장 많이 쓰는 앱은?", "지금 나에게 필요한 것은?", "오늘 한 일 중 가장 뿌듯한 것은?",
+    "요즘 나의 버릇은?", "최근에 시작한 것은?", "지금 계절의 좋은 점은?",
+    "오늘의 나에게 상을 준다면 무슨 상?", "요즘 가장 많이 한 말은?", "10년 뒤 나는 어디에 있을까?",
+    "최근에 미안했던 일은?", "오늘 가장 조용했던 순간은?", "요즘 나를 설레게 하는 것은?",
+  ];
+
+  // ---------- 상태 ----------
+  let data = null;          // { version, entries, habits, checks }
+  let cryptoKey = null;     // 비밀번호를 쓸 때만
+  let vaultSalt = null;
+  let curDate = todayStr();
+  let calMonth = curDate.slice(0, 7);
+  let hMonth = curDate.slice(0, 7);
+  let editingHabitId = null;
+  let formDays = [0, 1, 2, 3, 4, 5, 6];
+
+  function emptyData() { return { version: 1, entries: {}, habits: [], checks: {} }; }
+
+  // ---------- 날짜 도우미 ----------
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function fmt(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  function todayStr() { return fmt(new Date()); }
+  function parse(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+  function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return fmt(d); }
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function dayOfYear(s) {
+    // 윤년과 상관없이 같은 월일이면 같은 번호가 나오게 (2/29는 2/28과 같은 질문)
+    const [, m, d] = s.split("-").map(Number);
+    const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    return cum[m - 1] + Math.min(d, m === 2 ? 28 : d) - 1;
+  }
+  function questionFor(s) { return QUESTIONS[dayOfYear(s) % QUESTIONS.length]; }
+
+  // ---------- 저장 (평문 또는 암호화) ----------
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function deriveKey(pw, salt) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+  async function encryptData(obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, enc.encode(JSON.stringify(obj)));
+    return { v: 1, salt: b64(vaultSalt), iv: b64(iv), ct: b64(ct) };
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    $("saved").textContent = "저장 중…";
+    saveTimer = setTimeout(saveNow, 400);
+  }
+  async function saveNow() {
+    clearTimeout(saveTimer);
+    try {
+      if (cryptoKey) {
+        localStorage.setItem(STORE_VAULT, JSON.stringify(await encryptData(data)));
+        localStorage.removeItem(STORE_PLAIN);
+      } else {
+        localStorage.setItem(STORE_PLAIN, JSON.stringify(data));
+        localStorage.removeItem(STORE_VAULT);
+      }
+      $("saved").textContent = "저장됨 ✓";
+    } catch (e) {
+      $("saved").textContent = "저장하지 못했어요: " + e.message;
+    }
+  }
+
+  function normalize(d) {
+    const out = emptyData();
+    if (d && typeof d === "object") {
+      out.entries = d.entries && typeof d.entries === "object" ? d.entries : {};
+      out.habits = Array.isArray(d.habits) ? d.habits : [];
+      out.checks = d.checks && typeof d.checks === "object" ? d.checks : {};
+    }
+    return out;
+  }
+
+  // ---------- 화면 도우미 ----------
+  function $(id) { return document.getElementById(id); }
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") el.className = v;
+      else if (k === "style") el.style.cssText = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+  function moodOf(key) { return MOODS.find((m) => m.key === key); }
+
+  // ---------- 탭 ----------
+  function showTab(name) {
+    document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    for (const t of ["today", "calendar", "habits", "settings"]) $("tab-" + t).classList.toggle("hidden", t !== name);
+    if (name === "today") renderToday();
+    if (name === "calendar") renderCalendar();
+    if (name === "habits") renderHabits();
+    if (name === "settings") renderSettings();
+  }
+
+  // ---------- 오늘 ----------
+  function entry(date) { return data.entries[date] || {}; }
+  function setEntry(date, patch) {
+    const e = { ...entry(date), ...patch };
+    for (const k of Object.keys(e)) if (e[k] === "" || e[k] == null) delete e[k];
+    if (Object.keys(e).filter((k) => k !== "q").length === 0) delete data.entries[date];
+    else data.entries[date] = e;
+    scheduleSave();
+  }
+
+  function renderToday() {
+    const d = parse(curDate);
+    const isToday = curDate === todayStr();
+    $("dateTitle").replaceChildren(
+      `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,
+      h("small", {}, `${d.getFullYear()}년${isToday ? " · 오늘" : ""}`)
+    );
+    $("nextDay").disabled = curDate >= todayStr();
+    const e = entry(curDate);
+
+    $("moods").replaceChildren(...MOODS.map((m) => h("button", {
+      class: "mood", "aria-pressed": String(e.mood === m.key),
+      style: e.mood === m.key ? `background:${m.color}` : "",
+      onclick: () => { setEntry(curDate, { mood: e.mood === m.key ? "" : m.key }); renderToday(); },
+    }, m.label)));
+
+    const q = e.q || questionFor(curDate);
+    $("line").value = e.line || "";
+    $("good").value = e.good || "";
+    $("question").textContent = "💬 " + q;
+    $("question").dataset.q = q;
+    $("answer").value = e.answer || "";
+    $("saved").textContent = "";
+
+    renderTodayHabits();
+    renderYears();
+  }
+
+  function renderYears() {
+    const [y, m, dd] = curDate.split("-").map(Number);
+    const md = `${pad(m)}-${pad(dd)}`;
+    const wanted = new Set([md]);
+    if (md === "02-28" && !isLeap(y)) wanted.add("02-29"); // 윤년 2/29 일기는 평년엔 2/28에 같이
+    const rows = Object.keys(data.entries)
+      .filter((k) => k !== curDate && wanted.has(k.slice(5)) && k < curDate)
+      .sort().reverse();
+    if (!rows.length) {
+      $("years").replaceChildren(h("p", { class: "empty" },
+        "아직 지난해 같은 날의 일기가 없어요. 1년 뒤 오늘, 여기에 오늘 쓴 일기가 나타나요."));
+      return;
+    }
+    $("years").replaceChildren(...rows.map((k) => {
+      const e = data.entries[k];
+      const ago = y - Number(k.slice(0, 4));
+      const mood = moodOf(e.mood);
+      return h("div", { class: "year" },
+        h("div", { class: "y" }, k.slice(0, 4), h("small", {}, `${ago}년 전${k.slice(5) !== md ? " (2/29)" : ""}`)),
+        h("div", {},
+          h("div", { class: "text" }, mood ? mood.label.split(" ")[0] + " " : "", e.line || h("span", { class: "empty" }, "(한 줄 일기 없음)")),
+          e.good ? h("div", { class: "sub" }, "좋았던 것 · " + e.good) : null,
+          e.answer ? h("div", { class: "sub" }, `💬 ${e.q || questionFor(k)} → ${e.answer}`) : null,
+        ));
+    }));
+  }
+
+  // ---------- 습관 ----------
+  function habitsOn(date) {
+    const dow = parse(date).getDay();
+    return data.habits.filter((hb) => (hb.days || []).includes(dow))
+      .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  }
+  function checked(date, id) { return (data.checks[date] || {})[id]; }
+  function setCheck(date, id, val) {
+    const day = { ...(data.checks[date] || {}) };
+    if (val) day[id] = val; else delete day[id];
+    if (Object.keys(day).length) data.checks[date] = day; else delete data.checks[date];
+    scheduleSave();
+  }
+
+  function renderTodayHabits() {
+    const list = habitsOn(curDate);
+    if (!data.habits.length) {
+      $("todayHabits").replaceChildren(h("p", { class: "empty" }, "아직 습관이 없어요. ",
+        h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); showTab("habits"); } }, "습관 탭에서 추가하기")));
+      return;
+    }
+    if (!list.length) { $("todayHabits").replaceChildren(h("p", { class: "empty" }, "이 날 할 습관이 없어요.")); return; }
+    $("todayHabits").replaceChildren(...list.map((hb) => {
+      const v = checked(curDate, hb.id);
+      const opts = (hb.options || []).filter(Boolean);
+      const right = opts.length
+        ? h("div", { class: "row" }, ...opts.map((o) => h("button", {
+            class: "choice", "aria-pressed": String(v === o),
+            onclick: () => { setCheck(curDate, hb.id, v === o ? null : o); renderTodayHabits(); },
+          }, o)))
+        : h("button", {
+            class: "check", "aria-pressed": String(!!v), "aria-label": hb.name + " 했어",
+            onclick: () => { setCheck(curDate, hb.id, v ? null : true); renderTodayHabits(); },
+          }, v ? "✓" : "");
+      return h("div", { class: "habit" },
+        h("div", { class: "name" }, hb.name, " ", streakOf(hb) > 1 ? h("span", { class: "streak" }, `🔥${streakOf(hb)}일`) : null),
+        hb.time ? h("span", { class: "time" }, hb.time) : null,
+        right);
+    }));
+  }
+
+  // 연속 기록: 오늘(또는 보고 있는 날)부터 거꾸로, 해야 하는 날을 빠짐없이 한 횟수
+  function streakOf(hb) {
+    let n = 0, d = curDate;
+    if (!checked(d, hb.id)) d = addDays(d, -1); // 오늘 아직 안 했으면 어제부터 셈
+    for (let i = 0; i < 800; i++, d = addDays(d, -1)) {
+      if (!(hb.days || []).includes(parse(d).getDay())) continue;
+      if (checked(d, hb.id)) n++; else break;
+    }
+    return n;
+  }
+
+  function monthDays(ym) {
+    const [y, m] = ym.split("-").map(Number);
+    const count = new Date(y, m, 0).getDate();
+    return Array.from({ length: count }, (_, i) => `${ym}-${pad(i + 1)}`);
+  }
+  function shiftMonth(ym, n) { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+
+  function renderHabits() {
+    const [y, m] = hMonth.split("-").map(Number);
+    $("hMonthTitle").textContent = `${y}년 ${m}월 스티커판`;
+    const days = monthDays(hMonth);
+    const today = todayStr();
+    if (!data.habits.length) {
+      $("board").replaceChildren(h("p", { class: "empty" }, "습관을 추가하면 여기에 한 달 스티커판이 생겨요."));
+    } else {
+      const head = h("tr", {}, h("th", {}), ...days.map((d) => h("th", {}, Number(d.slice(8)))));
+      const rows = data.habits.map((hb) => h("tr", {},
+        h("th", { class: "hn" }, hb.name),
+        ...days.map((d) => {
+          const due = (hb.days || []).includes(parse(d).getDay());
+          const v = checked(d, hb.id);
+          const title = `${d} ${hb.name}${typeof v === "string" ? " · " + v : ""}`;
+          return h("td", { title }, h("span", { class: v ? "on" : due && d <= today ? "" : "off" }, v ? (typeof v === "string" ? v.slice(0, 1) : "✓") : ""));
+        })));
+      $("board").replaceChildren(h("table", {}, h("thead", {}, head), h("tbody", {}, ...rows)));
+    }
+
+    $("habitList").replaceChildren(...(data.habits.length ? data.habits.map((hb) => h("div", { class: "habit" },
+      h("div", { class: "name" }, hb.name,
+        h("div", { class: "note" }, [
+          (hb.days || []).length === 7 ? "매일" : (hb.days || []).map((x) => DOW[x]).join("·"),
+          hb.time, (hb.options || []).length ? "선택: " + hb.options.join(" / ") : null,
+        ].filter(Boolean).join(" · "))),
+      h("button", { class: "btn", onclick: () => editHabit(hb.id) }, "수정"),
+      h("button", { class: "btn danger", onclick: () => deleteHabit(hb.id) }, "삭제"),
+    )) : [h("p", { class: "empty" }, "아직 습관이 없어요.")]));
+    renderHabitForm();
+  }
+
+  function renderHabitForm() {
+    $("hDays").replaceChildren(...DOW.map((label, i) => h("button", {
+      "aria-pressed": String(formDays.includes(i)),
+      onclick: () => {
+        formDays = formDays.includes(i) ? formDays.filter((x) => x !== i) : [...formDays, i].sort();
+        renderHabitForm();
+      },
+    }, label)));
+    $("habitFormTitle").textContent = editingHabitId ? "습관 수정" : "습관 추가";
+    $("hSave").textContent = editingHabitId ? "저장" : "추가";
+    $("hCancel").classList.toggle("hidden", !editingHabitId);
+  }
+
+  function resetHabitForm() {
+    editingHabitId = null; formDays = [0, 1, 2, 3, 4, 5, 6];
+    $("hName").value = ""; $("hTime").value = ""; $("hOptions").value = "";
+    renderHabitForm();
+  }
+  function editHabit(id) {
+    const hb = data.habits.find((x) => x.id === id); if (!hb) return;
+    editingHabitId = id; formDays = [...(hb.days || [])];
+    $("hName").value = hb.name; $("hTime").value = hb.time || ""; $("hOptions").value = (hb.options || []).join(", ");
+    renderHabitForm(); $("hName").focus();
+  }
+  function deleteHabit(id) {
+    const hb = data.habits.find((x) => x.id === id);
+    if (!hb || !confirm(`"${hb.name}" 습관을 지울까요? 지금까지의 체크 기록도 함께 지워져요.`)) return;
+    data.habits = data.habits.filter((x) => x.id !== id);
+    for (const d of Object.keys(data.checks)) { delete data.checks[d][id]; if (!Object.keys(data.checks[d]).length) delete data.checks[d]; }
+    if (editingHabitId === id) resetHabitForm();
+    scheduleSave(); renderHabits();
+  }
+  function saveHabit() {
+    const name = $("hName").value.trim();
+    if (!name) { toast("습관 이름을 적어 주세요"); return; }
+    if (!formDays.length) { toast("요일을 하나 이상 골라 주세요"); return; }
+    const options = $("hOptions").value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4);
+    const hb = { name, days: formDays, time: $("hTime").value || "", options };
+    if (editingHabitId) {
+      Object.assign(data.habits.find((x) => x.id === editingHabitId), hb);
+    } else {
+      data.habits.push({ id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...hb });
+    }
+    resetHabitForm(); scheduleSave(); renderHabits(); toast("저장했어요");
+  }
+
+  // ---------- 달력 ----------
+  function renderCalendar() {
+    const [y, m] = calMonth.split("-").map(Number);
+    $("monthTitle").textContent = `${y}년 ${m}월`;
+    $("nextMonth").disabled = calMonth >= todayStr().slice(0, 7);
+    const first = new Date(y, m - 1, 1).getDay();
+    const today = todayStr();
+    const cells = [...DOW.map((d) => h("div", { class: "dow" }, d))];
+    for (let i = 0; i < first; i++) cells.push(h("div", { class: "day blank" }));
+    for (const d of monthDays(calMonth)) {
+      const e = data.entries[d]; const mood = e && moodOf(e.mood);
+      const n = Object.keys(data.checks[d] || {}).length;
+      const future = d > today;
+      cells.push(h("button", {
+        class: "day" + (d === today ? " today" : ""),
+        style: (mood ? `background:${mood.color};border-color:transparent;` : "") + (future ? "opacity:.35;cursor:default;" : ""),
+        title: e && e.line ? e.line : "",
+        disabled: future,
+        onclick: () => { curDate = d; showTab("today"); },
+      }, h("span", {}, Number(d.slice(8)), e && e.line && !mood ? " ✎" : ""), h("span", { class: "dots" }, "•".repeat(Math.min(n, 6)))));
+    }
+    $("cal").replaceChildren(...cells);
+    $("legend").replaceChildren(...MOODS.map((mm) => h("span", {}, h("i", { style: `background:${mm.color}` }), mm.label)));
+  }
+
+  // ---------- 설정 ----------
+  function renderSettings() {
+    const locked = !!cryptoKey;
+    $("pwStatus").textContent = locked
+      ? "비밀번호가 설정되어 있어요. 일기는 암호화되어 저장돼요."
+      : "비밀번호가 없어요. 이 기기를 같이 쓰는 사람이 일기를 볼 수 있어요.";
+    $("pwSet").textContent = locked ? "비밀번호 바꾸기" : "비밀번호 설정";
+    $("pwRemove").disabled = !locked;
+    $("pwLock").disabled = !locked;
+  }
+
+  async function setPassword() {
+    const a = $("pw1").value, b = $("pw2").value;
+    if (a.length < 4) { toast("4자 이상으로 정해 주세요"); return; }
+    if (a !== b) { toast("두 비밀번호가 달라요"); return; }
+    if (!window.crypto || !crypto.subtle) { toast("이 브라우저에서는 암호화를 쓸 수 없어요"); return; }
+    vaultSalt = crypto.getRandomValues(new Uint8Array(16));
+    cryptoKey = await deriveKey(a, vaultSalt);
+    $("pw1").value = $("pw2").value = "";
+    await saveNow(); renderSettings(); toast("비밀번호를 설정했어요");
+  }
+  async function removePassword() {
+    if (!confirm("비밀번호를 해제할까요? 일기가 암호화 없이 저장돼요.")) return;
+    cryptoKey = null; vaultSalt = null;
+    await saveNow(); renderSettings(); toast("비밀번호를 해제했어요");
+  }
+  async function lockNow() { await saveNow(); location.reload(); }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify({ app: "5year-diary", exportedAt: new Date().toISOString(), ...data }, null, 2)], { type: "application/json" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: `5year-diary-backup-${todayStr()}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("백업 파일을 받았어요");
+  }
+  function importData(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const incoming = normalize(JSON.parse(reader.result));
+        const n = Object.keys(incoming.entries).length;
+        if (!confirm(`백업에서 일기 ${n}개, 습관 ${incoming.habits.length}개를 찾았어요.\n지금 기록과 합칠까요? (같은 날짜는 백업 내용으로 바뀌어요)`)) return;
+        Object.assign(data.entries, incoming.entries);
+        for (const hb of incoming.habits) if (!data.habits.some((x) => x.id === hb.id)) data.habits.push(hb);
+        for (const [d, v] of Object.entries(incoming.checks)) data.checks[d] = { ...(data.checks[d] || {}), ...v };
+        saveNow(); toast("불러왔어요"); renderSettings();
+      } catch (e) { toast("백업 파일을 읽지 못했어요"); }
+    };
+    reader.readAsText(file);
+  }
+
+  function addSample() {
+    const today = todayStr();
+    const [y] = today.split("-").map(Number);
+    const lines = [
+      "비 오는 날 창가에서 커피 마셨다. 별일 없어서 좋은 하루.",
+      "새 프로젝트 첫 미팅. 긴장했는데 생각보다 잘 풀렸다.",
+      "친구랑 오랜만에 통화. 웃다가 배 아팠다.",
+      "하루 종일 피곤했다. 그래도 산책은 했다.",
+    ];
+    const goods = ["따뜻한 국밥", "퇴근길 노을", "엄마 전화", "새로 산 펜"];
+    const answers = ["그냥 쉬고 싶다", "운동 꾸준히 하기", "제주도", "괜찮아, 잘하고 있어"];
+    let added = 0;
+    for (let i = 1; i <= 4; i++) {
+      for (let off = -3; off <= 3; off++) {
+        const d = addDays(today, off);
+        const past = `${y - i}${d.slice(4)}`;
+        if (past.endsWith("02-29") && !isLeap(y - i)) continue;
+        if (data.entries[past]) continue;
+        const k = (i + off + 8) % 4;
+        data.entries[past] = { mood: MOODS[(i + off + 10) % 5].key, line: lines[k], good: goods[(k + 1) % 4], answer: answers[k], q: questionFor(past) };
+        added++;
+      }
+    }
+    if (!data.habits.length) {
+      data.habits.push(
+        { id: "hsample1", name: "물 2L 마시기", days: [0, 1, 2, 3, 4, 5, 6], time: "", options: [] },
+        { id: "hsample2", name: "몸 움직이기", days: [1, 2, 3, 4, 5], time: "19:00", options: ["걷기", "스트레칭"] },
+      );
+    }
+    saveNow(); toast(`예시 일기 ${added}개를 넣었어요`);
+    curDate = today; showTab("today");
+  }
+  function wipe() {
+    if (!confirm("모든 일기와 습관 기록을 지울까요? 되돌릴 수 없어요.")) return;
+    if (!confirm("정말 지울까요? 백업 파일이 없다면 영영 사라져요.")) return;
+    data = emptyData(); saveNow(); toast("모두 지웠어요"); renderSettings();
+  }
+
+  // ---------- 이벤트 연결 ----------
+  function bind() {
+    document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+    $("prevDay").onclick = () => { curDate = addDays(curDate, -1); renderToday(); };
+    $("nextDay").onclick = () => { if (curDate < todayStr()) { curDate = addDays(curDate, 1); renderToday(); } };
+    $("goToday").onclick = () => { curDate = todayStr(); renderToday(); };
+    $("line").oninput = () => setEntry(curDate, { line: $("line").value });
+    $("good").oninput = () => setEntry(curDate, { good: $("good").value });
+    $("answer").oninput = () => setEntry(curDate, { answer: $("answer").value, q: $("answer").value ? $("question").dataset.q : "" });
+    $("prevMonth").onclick = () => { calMonth = shiftMonth(calMonth, -1); renderCalendar(); };
+    $("nextMonth").onclick = () => { calMonth = shiftMonth(calMonth, 1); renderCalendar(); };
+    $("prevHMonth").onclick = () => { hMonth = shiftMonth(hMonth, -1); renderHabits(); };
+    $("nextHMonth").onclick = () => { hMonth = shiftMonth(hMonth, 1); renderHabits(); };
+    $("hSave").onclick = saveHabit;
+    $("hCancel").onclick = resetHabitForm;
+    $("pwSet").onclick = setPassword;
+    $("pwRemove").onclick = removePassword;
+    $("pwLock").onclick = lockNow;
+    $("exportBtn").onclick = exportData;
+    $("importBtn").onclick = () => $("importFile").click();
+    $("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; };
+    $("sampleBtn").onclick = addSample;
+    $("wipeBtn").onclick = wipe;
+    window.addEventListener("beforeunload", () => { if (saveTimer) saveNow(); });
+  }
+
+  function start() {
+    $("lockScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    bind();
+    showTab("today");
+  }
+
+  async function unlock() {
+    const vault = JSON.parse(localStorage.getItem(STORE_VAULT));
+    try {
+      const salt = unb64(vault.salt);
+      const key = await deriveKey($("unlockPw").value, salt);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(vault.iv) }, key, unb64(vault.ct));
+      data = normalize(JSON.parse(dec.decode(pt)));
+      cryptoKey = key; vaultSalt = salt;
+      $("unlockPw").value = "";
+      start();
+    } catch (e) {
+      $("unlockMsg").textContent = "비밀번호가 맞지 않아요.";
+    }
+  }
+
+  // ---------- 시작 ----------
+  if (localStorage.getItem(STORE_VAULT)) {
+    $("lockScreen").classList.remove("hidden");
+    $("unlockBtn").onclick = unlock;
+    $("unlockPw").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
+    $("unlockPw").focus();
+  } else {
+    try { data = normalize(JSON.parse(localStorage.getItem(STORE_PLAIN))); } catch { data = emptyData(); }
+    start();
+  }
+})();
+</script>
+</body>
+</html>
